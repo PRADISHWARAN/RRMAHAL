@@ -1,0 +1,39 @@
+{
+  "name": "rr-mahal",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Immersive 3D website for RR Mahal, Ponneri — a scroll-driven wedding journey.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --host"
+  },
+  "dependencies": {
+    "@fontsource-variable/fraunces": "5.3.2",
+    "@fontsource-variable/noto-sans-tamil": "5.3.1",
+    "@fontsource-variable/noto-serif-tamil": "5.3.1",
+    "@fontsource/alegreya-sans": "5.3.1",
+    "@fontsource/alegreya-sans-sc": "5.3.1",
+    "@photo-sphere-viewer/core": "5.15.1",
+    "@photo-sphere-viewer/markers-plugin": "5.15.1",
+    "@photo-sphere-viewer/virtual-tour-plugin": "5.15.1",
+    "@react-three/drei": "10.7.9",
+    "@react-three/fiber": "9.8.2",
+    "@react-three/postprocessing": "3.2.2",
+    "gsap": "3.15.1",
+    "lenis": "1.3.31",
+    "postprocessing": "6.39.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "three": "0.185.1",
+    "zustand": "5.1.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "6.3.1",
+    "vite": "8.4.4"
+  },
+  "overrides": {
+    "three": "0.185.1"
+  }
+}
