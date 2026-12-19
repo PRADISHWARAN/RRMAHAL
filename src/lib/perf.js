@@ -7,7 +7,6 @@
 export function detectTier() {
   try {
     const q = new URLSearchParams(location.search).get('tier')
-    if (q === 'low' || q === 'mid' || q === 'high') return q
 
     const ua = navigator.userAgent || ''
     const coarse = matchMedia('(pointer: coarse)').matches
@@ -16,12 +15,13 @@ export function detectTier() {
     const mem = navigator.deviceMemory || 4 // not reported by Safari → 4
 
     const canvas = document.createElement('canvas')
-    const gl = canvas.getContext('webgl2') || canvas.getContext('webgl')
-    if (!gl) return 'low'
+    const gl = canvas.getContext('webgl2')
+    if (!gl) return null
     const ext = gl.getExtension('WEBGL_debug_renderer_info')
     const gpu = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER))
     gl.getExtension('WEBGL_lose_context')?.loseContext()
 
+    if (q === 'low' || q === 'mid' || q === 'high') return q
     const softwareGpu = /SwiftShader|llvmpipe|Software|Basic Render/i.test(gpu)
     const weakMobileGpu = /Mali-[2-4]|Mali-T|Mali-G(31|51|52|57)\b|Adreno \(TM\) ([2-5]\d\d|60\d|61\d)|PowerVR|SGX/i.test(gpu)
     if (softwareGpu || weakMobileGpu) return 'low'

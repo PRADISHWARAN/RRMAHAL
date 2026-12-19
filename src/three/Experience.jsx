@@ -27,19 +27,20 @@ function Effects({ tier }) {
 
 export default function Experience() {
   const tier = useStore((s) => s.tier)
-  const tourOpen = useStore((s) => s.tourOpen)
+  const paused = useStore((s) => s.tourOpen || s.formOpen)
   const T = TIERS[tier]
 
   return (
     <div className="webgl" aria-hidden="true">
       <Canvas
         dpr={T.dpr}
-        frameloop={tourOpen ? 'never' : 'always'}
+        frameloop={paused ? 'never' : 'always'}
         gl={{ antialias: tier === 'high' && !T.post, powerPreference: 'high-performance', alpha: false, stencil: false }}
         camera={{ fov: KEYS[0].fov, near: 0.15, far: 420, position: KEYS[0].p }}
         eventSource={document.getElementById('root')}
         eventPrefix="client"
         onCreated={({ gl }) => {
+          gl.domElement.addEventListener('webglcontextlost', () => useStore.setState({ simple: true }), { once: true })
           gl.toneMapping = THREE.ACESFilmicToneMapping
           gl.toneMappingExposure = 1.0
         }}

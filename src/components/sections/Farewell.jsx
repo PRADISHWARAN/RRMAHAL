@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useT, useLang, fill } from '../../lib/i18n.js'
 import { site } from '../../site.config.js'
 import { track, waLink, telLink } from '../../lib/marketing.js'
-import { scrollToTarget } from '../../lib/scroll.js'
+import { Icon, SectionLink } from '../Controls.jsx'
 
 /**
  * 7 · Farewell. The camera backs out of the hall to a wide shot of the
@@ -26,15 +26,12 @@ export default function Farewell() {
 
   return (
     <section id="farewell" className="sec sec-farewell" data-j="9" ref={ref}>
-      <div className="frame frame-sticky">
+      <div className="frame">
         <h2 className="display-2 farewell-title">{t(c.title)}</h2>
 
         <div className="farewell-info">
           <div className="fw-block">
-            <p className="label">{t(c.find)}</p>
             <address>
-              {t(site.hall.name)}
-              <br />
               {(a.lines[lang] || a.lines.en).map((l) => (
                 <span key={l}>
                   {l}
@@ -42,15 +39,14 @@ export default function Farewell() {
                 </span>
               ))}
             </address>
-            <p className="fw-small">{t(a.landmark)}</p>
             {a.hours && <p className="fw-small">{t(a.hours)}</p>}
-            {site.rating && <p className="fw-small">{fill(t(c.rating), site.rating)}</p>}
+            {site.rating && <a className="fw-small rating" href={a.mapsUrl} target="_blank" rel="noopener noreferrer">
+              <span aria-hidden="true">★</span> {fill(t(c.rating), site.rating)}
+            </a>}
           </div>
-
-          <div className="fw-block fw-links">
+          <div className="fw-links">
             <a href={telLink()} onClick={() => track('Contact', { method: 'call', location: 'farewell' })} data-magnetic>
-              <span className="label">{t(c.call)}</span>
-              <span className="fw-big">{site.contact.phoneDisplay}</span>
+              <Icon name="phone" /><span>{site.contact.phoneDisplay}</span>
             </a>
             <a
               href={waLink(t(site.copy.whatsappFloat.message))}
@@ -59,12 +55,10 @@ export default function Farewell() {
               onClick={() => track('Contact', { method: 'whatsapp', location: 'farewell' })}
               data-magnetic
             >
-              <span className="label">{t(c.whatsapp)}</span>
-              <span className="fw-big">{site.contact.phoneDisplay}</span>
+              {t(c.whatsapp)} <Icon name="arrow" />
             </a>
             <a href={a.directionsUrl} target="_blank" rel="noopener noreferrer" data-magnetic>
-              <span className="label">{t(c.directions)}</span>
-              <span className="fw-big">{a.plusCode}</span>
+              <Icon name="map" />{t(c.directions)}
             </a>
           </div>
 
@@ -72,7 +66,7 @@ export default function Farewell() {
             {mapOn && <iframe title={t(c.openMap)} src={a.embedUrl} loading="lazy" referrerPolicy="no-referrer-when-downgrade" tabIndex={-1} />}
             <span className="fw-map-tint" aria-hidden="true" />
             <span className="fw-map-pin" aria-hidden="true" />
-            <span className="fw-map-label">{t(c.openMap)}</span>
+            <span className="fw-map-label">{t(c.openMap)} <Icon name="arrow" /></span>
           </a>
         </div>
 
@@ -85,9 +79,7 @@ export default function Farewell() {
               {site.credit.label}
             </a>
           )}
-          <button type="button" className="to-top" onClick={() => scrollToTarget(0, { duration: 3.2 })}>
-            {t(c.top)}
-          </button>
+          <SectionLink className="to-top" to="arrival">{t(c.top)} <Icon name="down" /></SectionLink>
         </footer>
       </div>
     </section>

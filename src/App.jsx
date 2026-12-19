@@ -1,7 +1,9 @@
-import { lazy, Suspense, useEffect } from 'react'
+import { Component, lazy, Suspense, useEffect, useState } from 'react'
 import { useStore, rig } from './lib/store.js'
-import { initScroll } from './lib/scroll.js'
-import Experience from './three/Experience.jsx'
+import { initScroll, unlockScroll } from './lib/scroll.js'
+import KolamSVG from './components/KolamSVG.jsx'
+import { site } from './site.config.js'
+import { useT } from './lib/i18n.js'
 import Preloader from './components/Preloader.jsx'
 import Header from './components/Header.jsx'
 import Cursor from './components/Cursor.jsx'
@@ -17,10 +19,30 @@ import StepInside from './components/sections/StepInside.jsx'
 import Calendar from './components/sections/Calendar.jsx'
 import Farewell from './components/sections/Farewell.jsx'
 
-// The 360° tour (Photo Sphere Viewer) is its own chunk, loaded on demand.
+const Experience = lazy(() => import('./three/Experience.jsx'))
 const TourGate = lazy(() => import('./components/tour/TourGate.jsx'))
 
+// A graphics failure must still leave the phone, photos and calendar usable.
+class SceneBoundary extends Component {
+  state = { failed: false }
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+  componentDidCatch() {
+    useStore.setState({ simple: true })
+  }
+  render() {
+    return this.state.failed ? null : this.props.children
+  }
+}
+
 export default function App() {
+  const t = useT()
+  const simple = useStore((s) => s.simple)
+  const sceneReady = useStore((s) => s.sceneReady)
+  const viewingPhoto = useStore((s) => s.photoIndex >= 0)
+  const [startScene, setStartScene] = useState(false)
+  const busy = useStore((s) => s.tourWanted || s.formOpen || s.photoIndex >= 0)
   const lang = useStore((s) => s.lang)
   const loaded = useStore((s) => s.loaded)
 
@@ -31,8 +53,20 @@ export default function App() {
 
   // smooth scroll starts once the preloader lifts
   useEffect(() => {
-    if (loaded) initScroll()
+    if (!loaded) return
+    initScroll()
+    // Paint the contact and booking controls before the first GPU compile.
+    const id = setTimeout(() => setStartScene(true), 450)
+    return () => clearTimeout(id)
   }, [loaded])
+
+  // Release a tour interrupted by context loss or a failed viewer download.
+  useEffect(() => {
+    if (simple && useStore.getState().tourWanted) {
+      useStore.setState({ tourWanted: false, tourOpen: false })
+      unlockScroll()
+    }
+  }, [simple])
 
   // pointer for parallax (normalised −1..1)
   useEffect(() => {
@@ -46,24 +80,29 @@ export default function App() {
 
   return (
     <>
-      <Experience />
-      <a className="skip" href="#calendar">{lang === 'ta' ? 'முன்பதிவுக்குச் செல்ல' : 'Skip to booking'}</a>
-      <Header />
-      <main id="journey" className={loaded ? 'is-loaded' : ''}>
-        <Arrival />
-        <Entering />
-        <MandapamSection />
-        <Spaces />
-        <StepInside />
-        <Calendar />
-        <Farewell />
-      </main>
+      {(simple || !sceneReady) && <div className="backdrop"><KolamSVG name="loader" /></div>}
+      {!simple && (
+        <SceneBoundary>
+          {startScene && <Suspense fallback={null}><Experience /></Suspense>}
+          <Suspense fallback={null}><TourGate /></Suspense>
+        </SceneBoundary>
+      )}
+      <div inert={busy || !loaded} style={viewingPhoto ? { visibility: 'hidden' } : undefined}>
+        <a className="skip" href="#calendar">{t(site.copy.nav.skip)}</a>
+        <Header />
+        <main id="journey" className={`${loaded ? 'is-loaded' : ''} ${simple ? 'simple' : ''}`}>
+          <Arrival />
+          <Entering />
+          <MandapamSection />
+          <Spaces />
+          {!simple && <StepInside />}
+          <Calendar />
+          <Farewell />
+        </main>
+      </div>
       <WhatsAppFloat />
       <PhotoOverlay />
       <EnquiryDrawer />
-      <Suspense fallback={null}>
-        <TourGate />
-      </Suspense>
       <Preloader />
       <Grain />
       <Cursor />

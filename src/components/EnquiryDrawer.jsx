@@ -3,8 +3,9 @@ import { useStore } from '../lib/store.js'
 import { useT, useLang, fill, pick } from '../lib/i18n.js'
 import { site } from '../site.config.js'
 import { track, openWhatsApp } from '../lib/marketing.js'
-import { formatDate, iso } from '../lib/tamilCalendar.js'
+import { formatDate, todayAtVenue } from '../lib/tamilCalendar.js'
 import { lockScroll, unlockScroll } from '../lib/scroll.js'
+import { Icon } from './Controls.jsx'
 import KolamSVG from './KolamSVG.jsx'
 
 /**
@@ -88,14 +89,10 @@ export default function EnquiryDrawer() {
   const [stage, setStage] = useState('form') // form | pressing | sent
   const [waUrl, setWaUrl] = useState('')
   const [kolamP, setKolamP] = useState(0)
-  const first = useRef()
   const panel = useRef()
   const edges = useMemo(deckleEdges, [])
 
-  const todayIso = useMemo(() => {
-    const d = new Date()
-    return iso(d.getFullYear(), d.getMonth(), d.getDate())
-  }, [])
+  const todayIso = todayAtVenue()
 
   useEffect(() => {
     if (!open) return
@@ -103,28 +100,29 @@ export default function EnquiryDrawer() {
     setStage('form')
     setErrors({})
     lockScroll()
-    const id = setTimeout(() => first.current?.focus(), 450)
+    panel.current.scrollTop = 0
+    const id = setTimeout(() => panel.current?.focus({ preventScroll: true }), 50)
     const onKey = (e) => e.key === 'Escape' && close()
     window.addEventListener('keydown', onKey)
     return () => {
       clearTimeout(id)
       window.removeEventListener('keydown', onKey)
       unlockScroll()
+      document.querySelector(`.day[data-date="${formDate}"]`)?.focus({ preventScroll: true })
     }
   }, [open, formDate, close])
 
-  // keep typed values across a hot reload where the host offers it
   useEffect(() => {
-    window.claude?.hot?.snapshot?.(() => ({ values }))
-  }, [values])
-  useEffect(() => {
-    const h = window.claude?.hot
-    if (h?.ready) h.ready((d) => d?.values && setValues((v) => ({ ...v, ...d.values })))
-  }, [])
+    if (!open || stage !== 'pressing') return
+    const timer = setTimeout(() => setStage('sent'), 500)
+    return () => clearTimeout(timer)
+  }, [stage, open])
 
   // the success kolam draws itself
   useEffect(() => {
-    if (stage !== 'sent') return
+    if (!open || stage !== 'sent') return
+    panel.current.scrollTop = 0
+    panel.current.querySelector('.paper-link')?.focus({ preventScroll: true })
     let raf
     const t0 = performance.now()
     const tick = () => {
@@ -134,7 +132,7 @@ export default function EnquiryDrawer() {
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
-  }, [stage])
+  }, [open, stage])
 
   const set = (k) => (e) => {
     setValues((v) => ({ ...v, [k]: e.target.value }))
@@ -146,9 +144,10 @@ export default function EnquiryDrawer() {
     if (values.name.trim().length < 2) e.name = t(c.errors.name)
     const ph = normalisePhone(values.phone)
     if (!/^[6-9]\d{9}$/.test(ph)) e.phone = t(c.errors.phone)
-    if (!values.date) e.date = t(c.errors.date)
-    const g = parseInt(digits(values.guests), 10)
-    if (!g || g < 5) e.guests = t(c.errors.guests)
+    if (!values.date || values.date < todayAtVenue()) e.date = t(c.errors.date)
+    else if (site.booking.booked.includes(values.date)) e.date = t(c.errors.booked)
+    const g = Number(values.guests)
+    if (!/^\d+$/.test(values.guests) || g < 5 || g > 5000) e.guests = t(c.errors.guests)
     return e
   }
 
@@ -156,9 +155,9 @@ export default function EnquiryDrawer() {
     ev.preventDefault()
     const e = validate()
     setErrors(e)
+    if (stage !== 'form') return
     if (Object.keys(e).length) {
-      const firstBad = panel.current?.querySelector('[aria-invalid="true"]')
-      firstBad?.focus()
+      requestAnimationFrame(() => panel.current?.querySelector('[aria-invalid="true"]')?.focus())
       return
     }
     const evt = c.events.find((x) => x.id === values.event)
@@ -176,13 +175,13 @@ export default function EnquiryDrawer() {
     const url = openWhatsApp(message) // inside the tap: allowed by pop-up blockers
     setWaUrl(url)
     setStage('pressing')
-    setTimeout(() => setStage('sent'), 650)
   }
 
   const reset = () => {
     setStage('form')
     setKolamP(0)
     setValues((v) => ({ ...v, date: '' }))
+    requestAnimationFrame(() => panel.current?.querySelector('input[type=date]')?.focus())
   }
 
   const field = (k, label, input) => (
@@ -198,17 +197,17 @@ export default function EnquiryDrawer() {
   )
 
   return (
-    <div className={`drawer ${open ? 'is-open' : ''}`} aria-hidden={!open}>
+    <div className={`drawer ${open ? 'is-open' : ''}`} inert={!open} aria-hidden={!open}>
       <button type="button" className="drawer-veil" tabIndex={-1} onClick={close} aria-label={t(c.close)} />
-      <div className="paper" role="dialog" aria-modal="true" aria-labelledby="form-title" ref={panel} data-lenis-prevent style={edges}>
+      <div className="paper" role="dialog" tabIndex={-1} aria-modal="true" aria-labelledby="form-title" ref={panel} data-lenis-prevent style={edges}>
         <button type="button" className="paper-close" onClick={close} data-magnetic>
-          {t(c.close)}
+          <Icon name="close" /><span className="sr-only">{t(c.close)}</span>
         </button>
 
         {stage !== 'sent' ? (
           <form onSubmit={submit} noValidate className={stage === 'pressing' ? 'is-pressing' : ''}>
             <h2 id="form-title" className="paper-title">{t(c.title)}</h2>
-            {field('name', t(c.name), <input ref={first} type="text" autoComplete="name" value={values.name} onChange={set('name')} aria-invalid={!!errors.name} aria-describedby={errors.name ? 'err-name' : undefined} />)}
+            {field('name', t(c.name), <input type="text" autoComplete="name" value={values.name} onChange={set('name')} aria-invalid={!!errors.name} aria-describedby={errors.name ? 'err-name' : undefined} />)}
             {field('phone', t(c.phone), <input type="tel" inputMode="tel" autoComplete="tel" placeholder="98XXX XXXXX" value={values.phone} onChange={set('phone')} aria-invalid={!!errors.phone} aria-describedby={errors.phone ? 'err-phone' : undefined} />)}
             {field(
               'event',
@@ -223,7 +222,7 @@ export default function EnquiryDrawer() {
             )}
             <div className="field-row">
               {field('date', t(c.date), <input type="date" min={todayIso} value={values.date} onChange={set('date')} aria-invalid={!!errors.date} aria-describedby={errors.date ? 'err-date' : undefined} />)}
-              {field('guests', t(c.guests), <input type="number" inputMode="numeric" min="5" max="5000" step="10" placeholder="400" value={values.guests} onChange={set('guests')} aria-invalid={!!errors.guests} aria-describedby={errors.guests ? 'err-guests' : undefined} />)}
+              {field('guests', t(c.guests), <input type="number" inputMode="numeric" min="5" max="5000" step="1" placeholder="400" value={values.guests} onChange={set('guests')} aria-invalid={!!errors.guests} aria-describedby={errors.guests ? 'err-guests' : undefined} />)}
             </div>
             {values.date && site.booking.muhurtham.includes(values.date) && (
               <p className="paper-note">
@@ -232,12 +231,11 @@ export default function EnquiryDrawer() {
               </p>
             )}
 
-            <div className="seal-row">
-              <button type="submit" className="seal" aria-label={t(c.sealLabel)} data-magnetic>
-                <Seal pressed={stage === 'pressing'} />
-              </button>
-              <p className="seal-hint">{t(c.sealHint)}</p>
-            </div>
+            <button type="submit" className="seal" disabled={stage === 'pressing'}>
+              <Seal pressed={stage === 'pressing'} />
+              {t(c.sealLabel)}
+              <Icon name="arrow" />
+            </button>
           </form>
         ) : (
           <div className="sent" aria-live="polite">

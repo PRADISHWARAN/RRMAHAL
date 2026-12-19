@@ -21,10 +21,10 @@ export default function WhatsAppFloat() {
     const seen = new Map()
     const io = new IntersectionObserver(
       (entries) => {
-        entries.forEach((e) => seen.set(e.target, e.isIntersecting && e.intersectionRatio > 0.12))
+        entries.forEach((e) => seen.set(e.target, e.isIntersecting))
         setAside([...seen.values()].some(Boolean))
       },
-      { threshold: [0, 0.12, 0.3] }
+      { threshold: 0 }
     )
     els.forEach((el) => io.observe(el))
     return () => io.disconnect()
@@ -33,6 +33,7 @@ export default function WhatsAppFloat() {
   return (
     <a
       className={`wa-float ${busy || !loaded || aside ? 'is-hidden' : ''}`}
+      inert={busy || !loaded || aside}
       href={waLink(t(c.message))}
       target="_blank"
       rel="noopener noreferrer"
@@ -40,12 +41,9 @@ export default function WhatsAppFloat() {
       data-magnetic
       aria-label={`${t(c.label)}: ${t(site.hall.name)}`}
     >
-      {/* a plain chat bubble — the label names the app */}
       <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 3.5v-3.5H5A1.5 1.5 0 0 1 3.5 15V7A1.5 1.5 0 0 1 5 5.5z" />
-        <circle cx="8.5" cy="11" r="0.9" className="fill" />
-        <circle cx="12" cy="11" r="0.9" className="fill" />
-        <circle cx="15.5" cy="11" r="0.9" className="fill" />
+        <path d="M3 21l1.5-5A9.5 9.5 0 1 1 8 19.5Z" />
+        <path className="fill" d="M8.5 6.7c-.6 0-1.7 1.2-1.7 2.6 0 3.3 4.8 8 8.3 8 .9 0 2.6-.9 2.6-2.2 0-.5-2.6-1.8-2.9-1.8-.4 0-1.1 1.3-1.5 1.3-.8 0-3.6-2.3-3.6-3.3 0-.4 1.1-1 1.1-1.5 0-.3-1.1-3-1.5-3.1Z" />
       </svg>
       <span>{t(c.label)}</span>
     </a>

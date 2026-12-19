@@ -28,6 +28,7 @@ export default function Tour({ onReady, onClose }) {
   const [node, setNode] = useState(site.tour.start)
   const [yaw, setYaw] = useState(0)
   const [dragged, setDragged] = useState(false)
+  const [showPlan, setShowPlan] = useState(false)
   const readyRef = useRef(false)
 
   useEffect(() => {
@@ -103,7 +104,10 @@ export default function Tour({ onReady, onClose }) {
     }
   }, []) // eslint-disable-line
 
-  const go = (id) => vtRef.current?.setCurrentNode(id)
+  const go = (id) => {
+    setShowPlan(false)
+    vtRef.current?.setCurrentNode(id)
+  }
   const c = site.copy.tour
   const current = site.tour.nodes.find((n) => n.id === node)
 
@@ -119,7 +123,7 @@ export default function Tour({ onReady, onClose }) {
           {pick(c.leave, lang)}
         </button>
       </div>
-      <nav className="tour-rooms" aria-label={pick(c.rooms, lang)}>
+      <nav data-lenis-prevent className="tour-rooms" aria-label={pick(c.rooms, lang)}>
         <p className="label">{pick(c.rooms, lang)}</p>
         <ol>
           {site.tour.nodes.map((n, i) => (
@@ -132,7 +136,10 @@ export default function Tour({ onReady, onClose }) {
           ))}
         </ol>
       </nav>
-      <div className="tour-plan">
+      <button type="button" className="plan-toggle" aria-controls="floor-plan" aria-expanded={showPlan} onClick={() => setShowPlan(!showPlan)}>
+        {pick(c.plan, lang)} {showPlan ? '−' : '+'}
+      </button>
+      <div className={`tour-plan ${showPlan ? 'is-visible' : ''}`} id="floor-plan">
         <FloorPlan current={node} yaw={yaw} lang={lang} onGo={go} />
       </div>
       <p className={`tour-hint ${dragged ? 'is-gone' : ''}`}>{pick(c.drag, lang)}</p>

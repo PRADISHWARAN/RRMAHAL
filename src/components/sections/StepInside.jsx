@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useT } from '../../lib/i18n.js'
 import { site } from '../../site.config.js'
-import { useStore } from '../../lib/store.js'
+import { TourButton } from '../Controls.jsx'
 
 /**
  * 5 · Step inside. The glowing doorway is in the 3D scene; this button is
@@ -33,10 +33,7 @@ export default function StepInside() {
         <div className="col col-step">
           <h2 className="h2">{t(c.title)}</h2>
           <p className="lede">{t(c.body)}</p>
-          <button type="button" className="btn-portal" data-magnetic onClick={() => useStore.setState({ tourWanted: true })}>
-            <span className="btn-portal-ring" aria-hidden="true" />
-            <span>{t(c.cta)}</span>
-          </button>
+          <TourButton />
         </div>
       </div>
     </section>

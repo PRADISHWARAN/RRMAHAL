@@ -1,36 +1,32 @@
-import { useStore } from '../../lib/store.js'
 import { useT } from '../../lib/i18n.js'
+import { useStore } from '../../lib/store.js'
 import { site } from '../../site.config.js'
-
-/**
- * 1 · Night arrival. The lamps light along the path and the kolam; the
- * hall's name is lit with them, left to right, in gold.
- * The 3D gopuram owns the centre; the type sits low and to the left.
- */
-const split = (s) => {
-  const i = s.lastIndexOf(' ')
-  return i > 0 ? [s.slice(0, i), s.slice(i + 1)] : [s, '']
-}
+import { DateLink, Icon, SectionLink, TourButton } from '../Controls.jsx'
 
 export default function Arrival() {
   const t = useT()
-  const loaded = useStore((s) => s.loaded)
+  const simple = useStore((s) => s.simple)
   const c = site.copy.arrival
-  const [a, b] = split(t(site.hall.name))
+  const name = t(site.hall.name)
+  const split = name.lastIndexOf(' ')
 
   return (
     <section id="arrival" className="sec sec-arrival" data-j="0">
       <div className="frame">
-        <p className="kicker">{t(c.kicker)}</p>
-        <h1 className={`hall-name ${loaded ? 'is-lit' : ''}`}>
-          <span className="hn hn-a">{a}</span>
-          <span className="hn hn-b">{b}</span>
-        </h1>
-        <p className={`tagline ${loaded ? 'is-lit' : ''}`}>{t(c.tagline)}</p>
-        <p className={`cue ${loaded ? 'is-lit' : ''}`}>
-          <span className="cue-line" aria-hidden="true" />
-          {t(c.cue)}
-        </p>
+        <div className="arrival-copy">
+          <p className="kicker">{t(c.kicker)}</p>
+          <h1 className="hall-name">
+            {name.slice(0, split)} <span>{name.slice(split + 1)}</span>
+          </h1>
+          <ul className="highlights">
+            {c.highlights.map((item) => <li key={item.en}>{t(item)}</li>)}
+          </ul>
+          <div className="arrival-actions">
+            <DateLink />
+            {simple ? <SectionLink className="action" to="spaces">{t(site.copy.spaces.title)}</SectionLink> : <TourButton />}
+          </div>
+        </div>
+        <SectionLink to="entering" className="cue"><Icon name="down" />{t(c.cue)}</SectionLink>
       </div>
     </section>
   )

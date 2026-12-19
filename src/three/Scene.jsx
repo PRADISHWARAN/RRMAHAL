@@ -21,7 +21,7 @@ import FloatingFacts from './world/FloatingFacts.jsx'
 import FilmStrip from './world/FilmStrip.jsx'
 import Portal from './world/Portal.jsx'
 
-/** Compiles shaders behind the preloader, then reports the scene ready. */
+/** Compile shaders before revealing the scene. */
 function Ready() {
   const gl = useThree((s) => s.gl)
   const scene = useThree((s) => s.scene)
@@ -42,15 +42,15 @@ function Ready() {
   return null
 }
 
-/** Starts the lamp lighting the moment the preloader lifts. */
+/** Start the lamps when the 3D scene appears. */
 function Ignition() {
-  const loaded = useStore((s) => s.loaded)
+  const ready = useStore((s) => s.sceneReady)
   const clock = useThree((s) => s.clock)
   useEffect(() => {
-    if (!loaded) return
+    if (!ready) return
     // reduced motion: everything is already lit
     rig.igniteAt = clock.elapsedTime - (prefersReducedMotion() ? 60 : 0)
-  }, [loaded, clock])
+  }, [ready, clock])
   return null
 }
 
@@ -72,12 +72,17 @@ export default function Scene() {
   }, [scene])
 
   useFrame((state) => {
+    // R3F resets its clock when resuming after the tour or enquiry drawer.
+    // Preserve how long the lamps have been lit across that reset.
+    if (state.clock.elapsedTime < rig.clock) {
+      rig.igniteAt -= rig.clock - state.clock.elapsedTime
+    }
     globals.uTime.value = state.clock.elapsedTime
     globals.uFogDensity.value = scene.fog ? scene.fog.density : 0
     globals.uViewportH.value = size.height * viewport.dpr
     globals.uPixelRatio.value = viewport.dpr
     rig.clock = state.clock.elapsedTime
-  })
+  }, -1)
 
   return (
     <>

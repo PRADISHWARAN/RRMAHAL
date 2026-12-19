@@ -3,7 +3,7 @@ import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { rig } from './store.js'
 import { prefersReducedMotion } from './perf.js'
-import { J_END } from '../three/layout.js'
+import { J_END } from './journey.js'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -82,6 +82,7 @@ function journeyAt(y) {
 }
 
 function onScroll(y, velocity) {
+  if (Math.abs(rig.scrollY - y) > window.innerHeight * 1.5) rig.snap = true
   rig.scrollY = y
   rig.velocity = velocity || 0
   rig.journeyTarget = journeyAt(y)
@@ -117,6 +118,6 @@ export function scrollToTarget(target, opts = {}) {
   const el = typeof target === 'string' ? document.querySelector(target) : target
   if (!el && typeof target !== 'number') return
   if (lenis) lenis.scrollTo(el ?? target, { duration: 2.2, ...opts })
-  else if (typeof target === 'number') window.scrollTo({ top: target, behavior: 'smooth' })
-  else el.scrollIntoView({ behavior: 'smooth' })
+  else if (typeof target === 'number') window.scrollTo({ top: target, behavior: 'instant' })
+  else el.scrollIntoView({ behavior: 'instant' })
 }

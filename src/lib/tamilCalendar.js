@@ -67,6 +67,16 @@ export function quietMonth(year, month) {
 
 export const iso = (y, m, d) => `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`
 
+// Use the hall's local date, including for families enquiring from overseas.
+const venueDate = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit',
+})
+
+export function todayAtVenue() {
+  const parts = Object.fromEntries(venueDate.formatToParts().map(({ type, value }) => [type, value]))
+  return `${parts.year}-${parts.month}-${parts.day}`
+}
+
 export function parseIso(s) {
   const [y, m, d] = s.split('-').map(Number)
   return new Date(y, m - 1, d)

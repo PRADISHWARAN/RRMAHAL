@@ -116,7 +116,7 @@ export default function FilmStrip() {
           uniform float uAlpha; varying vec2 vUv;
           void main(){
             float band = 1.0 - smoothstep(0.18, 0.62, abs(vUv.y - 0.47));
-            gl_FragColor = vec4(0.051, 0.035, 0.027, uAlpha * (0.42 + 0.33 * band));
+            gl_FragColor = vec4(0.051, 0.035, 0.027, min(1., uAlpha * (0.57 + 0.28 * band)));
           }
         `,
       }),
@@ -131,8 +131,16 @@ export default function FilmStrip() {
 
   // react to the overlay opening, closing and paging
   useEffect(() => {
-    return useStore.subscribe((s, prev) => {
+    useStore.setState({ galleryReady: true })
+    const unsubscribe = useStore.subscribe((s, prev) => {
       if (s.photoIndex === prev.photoIndex) return
+      // A second tap can interrupt a wipe. Discard delayed callbacks too.
+      st.forEach((item) => {
+        gsap.killTweensOf(item)
+        item.ripple = 0
+        item.hover = 0
+        item.reveal = 1.5
+      })
       const now = s.photoIndex
       const was = prev.photoIndex
       if (was < 0 && now >= 0) {
@@ -144,6 +152,12 @@ export default function FilmStrip() {
       } else if (was >= 0 && now >= 0) {
         // page: the new photo wipes in over the old one
         view.current.current = now
+        st.forEach((item, i) => {
+          if (i !== now && i !== was) {
+            item.fade = 0
+            item.expand = 0
+          }
+        })
         const n = st[now]
         n.expand = 1
         n.fade = 1
@@ -152,6 +166,7 @@ export default function FilmStrip() {
       } else if (was >= 0 && now < 0) {
         // shrink back into the strip
         const k = was
+        st[k].fade = 1
         gsap.to(st[k], { expand: 0, duration: 1.0, ease: 'expo.inOut' })
         st.forEach((x, i) => {
           if (i !== k) {
@@ -162,6 +177,11 @@ export default function FilmStrip() {
         view.current.current = -1
       }
     })
+    return () => {
+      unsubscribe()
+      useStore.setState({ galleryReady: false })
+      st.forEach((item) => gsap.killTweensOf(item))
+    }
   }, [st])
 
   useFrame((state, dt) => {
@@ -180,13 +200,13 @@ export default function FilmStrip() {
     const h = 2 * D * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))
     const w = h * (size.width / size.height)
     const mobile = size.width < size.height
-    const pw = mobile ? w * 0.74 : w * 0.34
+    const pw = mobile ? w * 0.78 : Math.min(w * 0.34, h * 0.63)
     const ph = pw / 1.5
     const gap = w * (mobile ? 0.05 : 0.03)
     const margin = mobile ? (w - pw) / 2 : w * 0.085
     const x0 = -w / 2 + margin + pw / 2
     const travel = Math.max(0, (photos.length - 1) * (pw + gap) - (w - 2 * margin - pw))
-    const y = mobile ? -h * 0.03 : -h * 0.07
+    const y = mobile ? -h * 0.01 : 0
 
     // ease the strip position and measure its speed for the bend
     const sm = smooth.current
@@ -198,10 +218,13 @@ export default function FilmStrip() {
 
     if (veilRef.current) {
       veilRef.current.scale.set(w * 1.05, h * 1.05, 1)
-      veil.uniforms.uAlpha.value = vis
+      veil.uniforms.uAlpha.value = anyExpanded ? 1.8 : vis
     }
 
     const pxPerUnit = size.width / w
+    const expanded = Math.max(...st.map((x) => x.expand))
+    // Keep the whole image in view, including landscape photos on phones.
+    const availableHeight = h * (size.width <= 760 ? 0.57 : 0.75)
     let nearest = 0
     let best = Infinity
     photos.forEach((_, i) => {
@@ -211,9 +234,12 @@ export default function FilmStrip() {
       const xs = x0 + i * (pw + gap) - sm.p * travel
       const e = s.expand
       const px = THREE.MathUtils.lerp(xs, 0, e)
-      const py = THREE.MathUtils.lerp(y, 0, e)
-      const sw = THREE.MathUtils.lerp(pw, w * 1.002, e)
-      const sh = THREE.MathUtils.lerp(ph, h * 1.002, e)
+      const py = THREE.MathUtils.lerp(y, h * 0.06, e)
+      const img = mats[i].uniforms.uImage.value
+      const aspect = img.x / img.y
+      const fullWidth = Math.min(w, availableHeight * aspect)
+      const sw = THREE.MathUtils.lerp(pw, fullWidth, e)
+      const sh = THREE.MathUtils.lerp(ph, fullWidth / aspect, e)
       m.position.set(px, py, e * 0.001)
       m.scale.set(sw, sh, 1)
       m.renderOrder = 30 + (view.current.current === i ? 10 : 0) + Math.round(e * 5)
@@ -240,9 +266,12 @@ export default function FilmStrip() {
         const sy = (h / 2 - (y - ph / 2)) * pxPerUnit
         cap.style.transform = `translate3d(${sx.toFixed(1)}px, ${(sy + 14).toFixed(1)}px, 0)`
         cap.style.width = `${(pw * pxPerUnit).toFixed(0)}px`
-        cap.style.opacity = String(vis * (1 - Math.max(...st.map((x) => x.expand))))
+        cap.style.opacity = String(vis * (1 - expanded))
+        const visible = vis > 0.5 && sx >= -1 && sx + pw * pxPerUnit <= size.width + 1
+        if (cap.tabIndex !== (visible ? 0 : -1)) cap.tabIndex = visible ? 0 : -1
       }
     })
+    rig.nearestPhoto = nearest
     if (rig.counterEl) {
       const txt = `${String(nearest + 1).padStart(2, '0')} / ${String(photos.length).padStart(2, '0')}`
       if (rig.counterEl.textContent !== txt) rig.counterEl.textContent = txt
@@ -261,6 +290,7 @@ export default function FilmStrip() {
           material={mats[i]}
           frustumCulled={false}
           onPointerOver={(e) => {
+            if (e.nativeEvent.target.closest('a,button,.photo-ui,.drawer,.tour')) return
             if (rig.spacesActive < 0.5 || useStore.getState().photoIndex >= 0) return
             e.stopPropagation()
             gsap.to(st[i], { hover: 1, duration: 0.6, ease: 'power3.out' })
@@ -271,6 +301,7 @@ export default function FilmStrip() {
             setCursor(false)
           }}
           onClick={(e) => {
+            if (e.nativeEvent.target.closest('a,button,.photo-ui,.drawer,.tour')) return
             if (rig.spacesActive < 0.5 || useStore.getState().photoIndex >= 0) return
             e.stopPropagation()
             useStore.setState({ photoIndex: i })

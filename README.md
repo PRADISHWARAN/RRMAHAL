@@ -48,19 +48,19 @@ the build command (`npm run build`) and the output folder (`dist`).
 
 ## Everything to replace lives in `src/site.config.js`
 
-Search the file for **REPLACE**, **VERIFY** and **SAMPLE**.
+Search the file for **REPLACE** and **VERIFY**. The calendar starts with empty date lists. Selecting a day prepares an availability enquiry on WhatsApp. Only the venue can confirm a reservation.
 
 | What | Where | Notes |
 |---|---|---|
 | Phone, WhatsApp | `contact` | +91 98408 08880, from the Google listing. **VERIFY** it is on WhatsApp. The WhatsApp field is digits only with the country code: `919840808880` |
-| Live address | `seo.url` | Now `https://resplendent-concha-66a55c.netlify.app/`. Link previews need this absolute URL, so change it and rebuild if the address changes |
+| Live address | `seo.url` | Now `https://rrmahal.onrender.com/`. Link previews need this absolute URL, so change it and rebuild if the address changes |
 | Meta Pixel ID | `meta.pixelId` | Injected into `<head>` at build. Nothing loads until it's a real numeric ID |
 | Facts & facilities | `facts`, `facilities`, `rating` | From the Google listing and reviews: air-conditioned hall, 4.2 from 347 reviews, ample car parking. Add seating and dining capacity once the owner confirms them (up to 4 facts) |
 | Photos | `photos` + `/public/photos/*.jpg` | Drop real photos in with the same file names. 3:2 landscape, ~1600 px wide, < 300 KB |
 | 360° panoramas | `tour.nodes` + `/public/tour/*.jpg` | 2:1 equirectangular, 6000×3000+ (JPG 2–4 MB). Arrow directions are `links[].yaw` in degrees |
 | Floor plan | `tour.nodes[].plan` + `src/components/tour/FloorPlan.jsx` | Current plan is schematic; redraw the rectangles from the real plan |
-| Bookings | `booking.booked` | `YYYY-MM-DD` strings |
-| Muhurtham dates | `booking.muhurtham` | **Sample dates** — fill from this year's panchangam |
+| Bookings | `booking.booked` | Add confirmed dates as `YYYY-MM-DD` strings. Both the calendar and the enquiry form reject these dates. |
+| Muhurtham dates | `booking.muhurtham` | Add verified `YYYY-MM-DD` strings from the panchangam to enable gold dates. Rebuild after edits. |
 | Ambient sound | `audio.src` | Optional licensed nadaswaram/veena loop. Empty = built-in synthesised tanpura + veena (royalty-free) |
 | Copy (EN + Tamil) | `copy` | Every visible sentence, both languages |
 | Share image | `/public/og-image.jpg` | 1200×630, with the hall name, Ponneri and the tagline. If those change, replace it with any 1200×630 JPG |
@@ -77,7 +77,7 @@ Ponneri): 13.3285363, 80.1841896.
 | Event | Fired when |
 |---|---|
 | `PageView` | page load (in `index.html`) |
-| `Lead` | the enquiry form is sent (wax seal) |
+| `Lead` | the visitor continues to WhatsApp (sending happens in the app) |
 | `Contact` | any WhatsApp or call tap (floating button, header, farewell) |
 
 The enquiry opens WhatsApp **inside the tap** with a pre-filled message to the
@@ -101,7 +101,7 @@ rate drops (drei `PerformanceMonitor`). Force one with `?tier=low|mid|high`.
 
 Hundreds of diyas, petals, serial lights and dust are instanced or GPU-driven
 (one draw call each). Light count never changes, so shaders never recompile
-mid-scroll. The 3D loop pauses while the 360° tour is open. The tour code is a
+mid-scroll. The 3D loop pauses while the 360° tour or the enquiry form is open. Browsers without WebGL 2 get a static gallery and keep the booking and contact controls. The tour code is a
 separate chunk, prefetched as the visitor approaches the portal.
 
 ---
@@ -113,10 +113,10 @@ src/
   site.config.js          every placeholder
   App.jsx                 page shell
   styles/global.css       colours, type and layout of the HTML sections
-  lib/                    store, scroll→camera journey, i18n, tiers, Pixel/WhatsApp,
+  lib/                    store, scroll→camera journey and keyframes, i18n, tiers, Pixel/WhatsApp,
                           Tamil month helpers, kolam generator, ambient sound
   three/
-    layout.js             world positions + camera keyframes (one place)
+    layout.js             world positions and camera keyframe exports
     CameraRig.jsx         scroll-driven spline camera
     Lights.jsx            lamp-driven lighting + environment
     world/                Sky, Ground (self-drawing kolam), Diyas, Gopuram,

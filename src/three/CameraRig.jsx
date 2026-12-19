@@ -57,13 +57,15 @@ export default function CameraRig() {
     // wide screens: frame the gopuram right of centre so the name owns the left
     const aspect0 = size.width / size.height
     const wide = clamp((aspect0 - 1.05) / 0.6, 0, 1) * (1 - smooth(0.0, 1.6, J))
-    tmpP.x += 1.25 * wide
-    tmpT.x -= 1.9 * wide
+    tmpP.x += 0.65 * wide
+    tmpT.x -= 4.7 * wide
+    tmpT.y += 0.65 * wide
+    tmpP.z += 1.8 * wide
     // portrait phones: step back and look a little lower so the gopuram sits
     // in the upper half and the name lands on the dark kolam ground
     const tall = clamp((0.95 - aspect0) / 0.4, 0, 1) * (1 - smooth(0.0, 1.3, J))
     tmpP.z += 4.6 * tall
-    tmpT.y -= 0.85 * tall
+    tmpT.y -= 2.3 * tall
 
     // the push into the portal when the tour opens
     if (rig.focusPortal > 0) {
@@ -76,8 +78,8 @@ export default function CameraRig() {
     tmpP.x += (rig.pointer.x * 0.18 + Math.sin(t * 0.31) * 0.035) * par * (1 - rig.focusPortal)
     tmpP.y += (rig.pointer.y * 0.1 + Math.sin(t * 0.47) * 0.025) * par * (1 - rig.focusPortal)
 
-    if (first.current || rig.snap) {
-      // rig.snap: used by automated screenshots (no easing)
+    if (first.current || rig.snap || reduced) {
+      rig.snap = false
       camera.position.copy(tmpP)
       look.current.copy(tmpT)
       first.current = false

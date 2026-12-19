@@ -21,6 +21,7 @@ let fileEl = null
 let veenaBuf = null
 let tanpuraBufs = null
 let lastNote = 0
+const activeNotes = new Set()
 
 const SA = 138.59 // C#3 — a common shruti for male voices / nadaswaram
 
@@ -81,17 +82,19 @@ function pluck(freq, seconds, { decayPerPeriod = 0.994, soften = 2, buzz = 0 } =
   for (let s = 0; s < soften; s++) {
     for (let i = 0; i < period; i++) ring[i] = 0.5 * (ring[i] + ring[(i + 1) % period])
   }
+  // Remove the string's initial DC offset so low notes don't drift off centre.
+  const mean = ring.reduce((sum, x) => sum + x, 0) / period
+  for (let i = 0; i < period; i++) ring[i] -= mean
   let idx = 0
   let peak = 0
   for (let i = 0; i < n; i++) {
     const a = ring[idx]
     const b = ring[(idx + 1) % period]
-    let v = decayPerPeriod * 0.5 * (a + b)
-    // a touch of asymmetric clipping ≈ the tanpura's jawari buzz
-    if (buzz) v = v + buzz * v * Math.abs(v)
-    ring[idx] = v
-    out[i] = a
-    if (Math.abs(a) > peak) peak = Math.abs(a)
+    // Only the damped string feeds back. Amplifying every pass with the
+    // jawari effect would overflow the buffer and silence the whole mix.
+    ring[idx] = decayPerPeriod * 0.5 * (a + b)
+    out[i] = a + buzz * a * Math.abs(a)
+    peak = Math.max(peak, Math.abs(out[i]))
     idx = (idx + 1) % period
   }
   const g = 0.9 / (peak || 1)
@@ -119,6 +122,8 @@ function play(buffer, { when = 0, gain = 0.3, rate = 1, glideFrom = null, glideT
     node = node.connect(p)
   }
   node.connect(dest)
+  activeNotes.add(src)
+  src.onended = () => activeNotes.delete(src)
   src.start(t)
   return src
 }
@@ -142,7 +147,7 @@ const MOHANAM = [0, 2, 4, 7, 9, 12, 14, 16]
 function tanpuraCycle() {
   if (!running) return
   const { pa, sa, sa2, low } = tanpuraBufs
-  const g = 0.16
+  const g = 0.32
   play(pa, { when: 0.02, gain: g, pan: -0.25 })
   play(sa, { when: 1.05, gain: g * 0.95, pan: -0.05 })
   play(sa2, { when: 2.1, gain: g * 0.95, pan: 0.08 })
@@ -165,7 +170,7 @@ function veenaPhrase() {
     const slide = Math.random() < 0.45 && prev !== deg
     play(veenaBuf, {
       when: t,
-      gain: 0.13 + Math.random() * 0.05,
+      gain: 0.4 + Math.random() * 0.1,
       rate,
       glideFrom: slide ? Math.pow(2, MOHANAM[prev] / 12) : null,
       glideTime: 0.09 + Math.random() * 0.1,
@@ -185,14 +190,15 @@ function onVisibility() {
 }
 
 export async function startSound() {
-  if (running) return
-  if (!ctx && !makeContext()) return
+  if (running) return true
+  if (!ctx && !makeContext()) return false
   await ctx.resume()
+  if (running || ctx.state !== 'running') return running
   running = true
   const vol = site.audio.volume ?? 0.55
   master.gain.cancelScheduledValues(ctx.currentTime)
   master.gain.setValueAtTime(master.gain.value, ctx.currentTime)
-  master.gain.linearRampToValueAtTime(vol, ctx.currentTime + 2.5)
+  master.gain.linearRampToValueAtTime(vol, ctx.currentTime + 0.25)
 
   if (site.audio.src) {
     if (!fileEl) {
@@ -201,13 +207,19 @@ export async function startSound() {
       fileEl.crossOrigin = 'anonymous'
       ctx.createMediaElementSource(fileEl).connect(bus)
     }
-    fileEl.play().catch(() => {})
-  } else {
-    buildScore()
-    tanpuraCycle()
-    timers.push(setTimeout(veenaPhrase, 2600))
+    try {
+      await fileEl.play()
+      document.addEventListener('visibilitychange', onVisibility)
+      return true
+    } catch {
+      // Use the built-in instruments if the optional recording cannot play.
+    }
   }
+  buildScore()
+  tanpuraCycle()
+  veenaPhrase()
   document.addEventListener('visibilitychange', onVisibility)
+  return true
 }
 
 export function stopSound() {
@@ -218,13 +230,17 @@ export function stopSound() {
   const t = ctx.currentTime
   master.gain.cancelScheduledValues(t)
   master.gain.setValueAtTime(master.gain.value, t)
-  master.gain.linearRampToValueAtTime(0, t + 0.9)
+  const fadeEnd = t + 0.15
+  master.gain.linearRampToValueAtTime(0, fadeEnd)
+  // Cancel future plucks too, so switching back on cannot stack two scores.
+  for (const note of activeNotes) note.stop(fadeEnd)
+  activeNotes.clear()
   setTimeout(() => {
     if (!running) {
       fileEl?.pause()
       ctx?.suspend()
     }
-  }, 1000)
+  }, 200)
   document.removeEventListener('visibilitychange', onVisibility)
 }
 

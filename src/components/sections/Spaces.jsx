@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useT } from '../../lib/i18n.js'
 import { site } from '../../site.config.js'
+import { Icon } from '../Controls.jsx'
 import { rig, useStore } from '../../lib/store.js'
 
 /**
@@ -11,6 +12,8 @@ import { rig, useStore } from '../../lib/store.js'
 export default function Spaces() {
   const t = useT()
   const c = site.copy.spaces
+  const simple = useStore((s) => s.simple)
+  const ready = useStore((s) => s.galleryReady)
   const caps = useRef([])
   const counter = useRef()
   const open = (i) => useStore.setState({ photoIndex: i })
@@ -20,8 +23,24 @@ export default function Spaces() {
     rig.counterEl = counter.current
   }, [])
 
+  if (simple) {
+    return (
+      <section id="spaces" className="sec static-gallery" data-j="5">
+        <h2 className="h2">{t(c.title)}</h2>
+        <div className="photo-grid">
+          {site.photos.map((p, i) => (
+            <button key={p.src} type="button" onClick={() => open(i)}>
+              <img src={p.src} alt="" loading="lazy" />
+              {t(p.title)}
+            </button>
+          ))}
+        </div>
+      </section>
+    )
+  }
+
   return (
-    <section id="spaces" className="sec sec-spaces" data-j="5" style={{ height: `${120 + site.photos.length * 42}vh` }}>
+    <section id="spaces" className="sec sec-spaces" data-j="5" style={{ height: `${110 + site.photos.length * 34}vh` }}>
       <div className="frame frame-sticky">
         <h2 className="h2 spaces-title">{t(c.title)}</h2>
         <p className="spaces-count" ref={counter} aria-hidden="true">01 / {String(site.photos.length).padStart(2, '0')}</p>
@@ -31,7 +50,9 @@ export default function Spaces() {
               key={p.src}
               type="button"
               className="caption"
-              ref={(el) => (caps.current[i] = el)}
+              disabled={!ready}
+              tabIndex={-1}
+              ref={(el) => { caps.current[i] = el }}
               onClick={() => open(i)}
               aria-label={`${t(p.title)}. ${t(p.note)}`}
             >
@@ -40,7 +61,9 @@ export default function Spaces() {
             </button>
           ))}
         </div>
-        <p className="hint spaces-hint">{t(c.hint)}</p>
+        <button className="hint spaces-hint" disabled={!ready} type="button" onClick={() => open(rig.nearestPhoto)}>
+          {t(c.hint)} <Icon name="arrow" />
+        </button>
       </div>
     </section>
   )

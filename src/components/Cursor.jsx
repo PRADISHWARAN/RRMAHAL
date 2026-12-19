@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import gsap from 'gsap'
 import { useStore } from '../lib/store.js'
-import { isTouch } from '../lib/perf.js'
+import { isTouch, prefersReducedMotion } from '../lib/perf.js'
 
 /**
  * A small gold ring that trails the pointer and opens up over anything
@@ -21,7 +21,7 @@ export default function Cursor() {
   const lang = useStore((s) => s.lang)
 
   useEffect(() => {
-    if (isTouch()) return
+    if (isTouch() || prefersReducedMotion()) return
     document.documentElement.classList.add('has-cursor')
     const rx = gsap.quickTo(ring.current, 'x', { duration: 0.45, ease: 'power3' })
     const ry = gsap.quickTo(ring.current, 'y', { duration: 0.45, ease: 'power3' })

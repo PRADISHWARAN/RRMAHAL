@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useStore } from '../lib/store.js'
 import { useT } from '../lib/i18n.js'
 import { site } from '../site.config.js'
@@ -10,10 +10,22 @@ import { lockScroll, unlockScroll } from '../lib/scroll.js'
  */
 export default function PhotoOverlay() {
   const t = useT()
+  const simple = useStore((s) => s.simple)
   const index = useStore((s) => s.photoIndex)
   const c = site.copy.spaces
   const n = site.photos.length
   const open = index >= 0
+  const start = useRef(null)
+  const swipe = (e) => {
+    const from = start.current
+    start.current = null
+    if (!from || e.changedTouches.length !== 1) return
+    const dx = e.changedTouches[0].clientX - from.clientX
+    const dy = e.changedTouches[0].clientY - from.clientY
+    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      useStore.setState({ photoIndex: (index + (dx < 0 ? 1 : -1) + n) % n })
+    }
+  }
 
   useEffect(() => {
     if (!open) return
@@ -32,10 +44,19 @@ export default function PhotoOverlay() {
 
   const p = open ? site.photos[index] : null
   return (
-    <div className={`photo-ui ${open ? 'is-open' : ''}`} aria-hidden={!open} role="dialog" aria-modal="true" aria-label={p ? t(p.title) : undefined}>
+    <div
+      className={`photo-ui ${open ? 'is-open' : ''}`}
+      aria-hidden={!open}
+      role="dialog"
+      aria-modal="true"
+      aria-label={p ? t(p.title) : undefined}
+      onTouchStart={(e) => { start.current = e.touches.length === 1 ? e.touches[0] : null }}
+      onTouchEnd={swipe}
+    >
       {p && (
         <>
-          <div className="photo-text">
+          {simple && <img className="static-photo" src={p.src} alt={t(p.title)} />}
+          <div className="photo-text" aria-live="polite">
             <p className="photo-index">
               {String(index + 1).padStart(2, '0')} / {String(n).padStart(2, '0')}
             </p>

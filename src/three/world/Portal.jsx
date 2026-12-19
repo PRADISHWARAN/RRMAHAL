@@ -130,9 +130,10 @@ export default function Portal() {
   })
 
   const enter = (e) => {
+    if (e.nativeEvent.target.closest('a,button,.photo-ui,.drawer,.tour')) return
     e.stopPropagation()
     if (useStore.getState().tourWanted) return
-    if (rig.journey < 5.4 || rig.journey > 8.6) return
+    if (rig.journey < 5.4 || rig.journey >= 8) return
     gsap.to(opening, { value: 1, duration: 1.2, ease: 'power2.in' })
     useStore.setState({ tourWanted: true })
   }

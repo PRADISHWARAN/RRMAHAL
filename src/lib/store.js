@@ -15,6 +15,8 @@ const initialLang = (() => {
   }
 })()
 
+const tier = detectTier()
+
 export const useStore = create((set) => ({
   lang: initialLang,
   setLang: (lang) => {
@@ -23,12 +25,13 @@ export const useStore = create((set) => ({
     set({ lang })
   },
 
-  tier: detectTier(), // 'high' | 'mid' | 'low'
+  tier: tier || 'low',
+  simple: !tier, // static layout when WebGL 2 is unavailable
   setTier: (tier) => set({ tier }),
 
   // loading / intro
-  fontsReady: false,
   sceneReady: false,
+  galleryReady: false,
   loaded: false, // preloader finished
   setFlag: (k, v) => set({ [k]: v }),
 
@@ -58,6 +61,7 @@ export const rig = {
   pointer: { x: 0, y: 0 }, // -1..1
   igniteAt: Infinity, // seconds (clock) when the diyas begin to light
   clock: 0,
+  nearestPhoto: 0,
   captions: [], // DOM caption elements for the film strip
   stripLayout: null, // { pw, gap, x0, travel, pxPerUnit }
   portalHover: 0,
