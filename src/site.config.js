@@ -127,8 +127,9 @@ export const site = {
   /* ─────────────────────────── BOOKING CALENDAR ─────────────────────── */
   booking: {
     monthsAhead: 12,
-    // Only publish dates confirmed by the hall. Use YYYY-MM-DD strings.
+    // Fallback without Supabase. Use YYYY-MM-DD strings for confirmed bookings.
     booked: [],
+    // Additional date-only entries. Published times and festivals live in lib/tamilDates.js.
     muhurtham: [],
   },
 
@@ -227,11 +228,26 @@ export const site = {
       placeholder: { en: 'Tour preview', ta: 'மாதிரிக் காட்சிகள்' },
     },
     calendar: {
-      title: { en: 'Check your date', ta: 'தேதியைத் தேர்ந்தெடுக்கவும்' },
-      body: { en: 'Pick a date to ask about availability on WhatsApp.', ta: 'தேதியைத் தேர்ந்தெடுத்து வாட்ஸ்அப்பில் விசாரிக்கவும்.' },
+      title: { en: 'Check your date', ta: 'தேதியைத் தேர்வு செய்யவும்' },
+      body: { en: 'Pick a date. Confirm availability with the owner.', ta: 'தேதியைத் தேர்ந்தெடுத்து உரிமையாளரிடம் உறுதிசெய்யவும்.' },
+      bookedBody: { en: 'Even booked dates are open to enquiries. Confirm with the owner.', ta: 'முன்பதிவான தேதிக்கும் உரிமையாளரிடம் விசாரிக்கலாம்.' },
+      loading: { en: 'Checking dates…', ta: 'தேதிகளைச் சரிபார்க்கிறோம்…' },
+      offline: { en: 'Couldn’t refresh bookings. Please call to confirm.', ta: 'சமீபத்திய விவரங்களுக்கு அழைக்கவும்.' },
+      preview: { en: 'Test dates only', ta: 'சோதனைத் தேதிகள் மட்டும்' },
+      bookedNote: { en: 'This date is marked booked. Call or message the owner to check availability.', ta: 'இந்தத் தேதி முன்பதிவாகியுள்ளது. உறுதிப்படுத்த உரிமையாளரை அழைக்கவும் அல்லது செய்தி அனுப்பவும்.' },
+      bookedMessage: {
+        en: 'Vanakkam! The RR Mahal calendar shows {date} as booked. Could you confirm if any time is available that day?',
+        ta: 'வணக்கம்! ஆர் ஆர் மகாலில் {date} முன்பதிவாகக் காட்டுகிறது. அன்று ஏதேனும் நேரம் காலியாக உள்ளதா?',
+      },
+      ownerCall: { en: 'Call the owner', ta: 'உரிமையாளரை அழைக்கவும்' },
       unsure: { en: 'Still deciding?', ta: 'தேதி முடிவாகவில்லையா?' },
       contact: { en: 'Talk to us', ta: 'எங்களை அழைக்கவும்' },
       today: { en: 'Today', ta: 'இன்று' },
+      important: { en: 'Important days', ta: 'முக்கிய நாட்கள்' },
+      times: { en: 'Muhurtham times', ta: 'முகூர்த்த நேரம்' },
+      nextDate: { en: 'Next muhurtham', ta: 'அடுத்த முகூர்த்தம்' },
+      confirmTime: { en: 'Confirm time', ta: 'நேரத்தை உறுதிசெய்யவும்' },
+      guidance: { en: 'Times in IST. Check the exact time with your priest.', ta: 'இந்திய நேரம் (IST). சரியான நேரத்தைப் புரோகிதரிடம் உறுதிசெய்யவும்.' },
       legend: {
         muhurtham: { en: 'Muhurtham', ta: 'முகூர்த்தம்' },
         booked: { en: 'Booked', ta: 'முன்பதிவானது' },
@@ -239,11 +255,6 @@ export const site = {
       },
       prev: { en: 'Previous month', ta: 'முந்தைய மாதம்' },
       next: { en: 'Next month', ta: 'அடுத்த மாதம்' },
-      quiet: {
-        margazhi: { en: 'Muhurthams resume in Thai.', ta: 'முகூர்த்தங்கள் தையில் தொடங்கும்.' },
-        aadi: { en: 'Muhurthams resume in Aavani.', ta: 'முகூர்த்தங்கள் ஆவணியில் தொடங்கும்.' },
-        purattasi: { en: 'Muhurthams resume in Aippasi.', ta: 'முகூர்த்தங்கள் ஐப்பசியில் தொடங்கும்.' },
-      },
     },
     form: {
       title: { en: 'Event enquiry', ta: 'நிகழ்வு விவரங்கள்' },
@@ -267,7 +278,6 @@ export const site = {
         name: { en: 'Enter your name.', ta: 'பெயரை உள்ளிடவும்.' },
         phone: { en: 'Enter a 10-digit mobile number.', ta: '10 இலக்கக் கைபேசி எண்ணை உள்ளிடவும்.' },
         date: { en: 'Choose today or a future date.', ta: 'இன்றைய அல்லது வரும் தேதியைத் தேர்ந்தெடுக்கவும்.' },
-        booked: { en: 'Already booked. Choose another date.', ta: 'முன்பதிவான தேதி. வேறு தேதியைத் தேர்ந்தெடுக்கவும்.' },
         guests: { en: 'Enter 5 to 5,000 guests.', ta: '5 முதல் 5,000 வரை உள்ளிடவும்.' },
       },
       successTitle: { en: 'Enquiry ready', ta: 'செய்தி தயார்' },
@@ -279,7 +289,6 @@ export const site = {
         en: 'Vanakkam! I would like to check a date at {hall}.\nName: {name}\nMobile: {phone}\nOccasion: {event}\nDate: {date}\nGuests: about {guests}\n(Sent from the website)',
         ta: 'வணக்கம்! {hall}-இல் ஒரு தேதி பற்றி அறிய விரும்புகிறேன்.\nபெயர்: {name}\nகைபேசி: {phone}\nநிகழ்வு: {event}\nதேதி: {date}\nவிருந்தினர்: சுமார் {guests}\n(இணையதளத்திலிருந்து அனுப்பப்பட்டது)',
       },
-      muhurthamTag: { en: 'muhurtham', ta: 'முகூர்த்தம்' },
     },
     farewell: {
       title: { en: 'Visit RR Mahal', ta: 'ஆர் ஆர் மகால்' },

@@ -1,9 +1,10 @@
 import { Component, lazy, Suspense, useEffect, useState } from 'react'
 import { useStore, rig } from './lib/store.js'
-import { initScroll, unlockScroll } from './lib/scroll.js'
+import { initScroll, scrollToTarget, unlockScroll } from './lib/scroll.js'
 import KolamSVG from './components/KolamSVG.jsx'
 import { site } from './site.config.js'
 import { useT } from './lib/i18n.js'
+import { usePublicCalendar } from './lib/useCalendar.js'
 import Preloader from './components/Preloader.jsx'
 import Header from './components/Header.jsx'
 import Cursor from './components/Cursor.jsx'
@@ -38,6 +39,7 @@ class SceneBoundary extends Component {
 
 export default function App() {
   const t = useT()
+  const calendar = usePublicCalendar()
   const simple = useStore((s) => s.simple)
   const sceneReady = useStore((s) => s.sceneReady)
   const viewingPhoto = useStore((s) => s.photoIndex >= 0)
@@ -55,6 +57,7 @@ export default function App() {
   useEffect(() => {
     if (!loaded) return
     initScroll()
+    if (location.hash === '#calendar') scrollToTarget('#calendar', { immediate: true })
     // Paint the contact and booking controls before the first GPU compile.
     const id = setTimeout(() => setStartScene(true), 450)
     return () => clearTimeout(id)
@@ -96,13 +99,13 @@ export default function App() {
           <MandapamSection />
           <Spaces />
           {!simple && <StepInside />}
-          <Calendar />
+          <Calendar calendar={calendar} />
           <Farewell />
         </main>
       </div>
       <WhatsAppFloat />
       <PhotoOverlay />
-      <EnquiryDrawer />
+      <EnquiryDrawer booked={calendar.booked} />
       <Preloader />
       <Grain />
       <Cursor />

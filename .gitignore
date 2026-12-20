@@ -5,4 +5,8 @@ dist/
 Thumbs.db
 npm-debug.log*
 *.local
+.env
+.env.*
+!.env.example
+supabase/.temp/
 .claude/

@@ -520,6 +520,7 @@ html[data-lang='ta'] .caption-note {
   margin: 0 auto;
 }
 .cal-intro { align-self: end; }
+.cal-details { align-self: start; min-width: 0; }
 .cal-intro .lede { margin-bottom: 0; text-wrap: pretty; }
 .cal-contact {
   display: flex;
@@ -547,15 +548,17 @@ html[data-lang='ta'] .cal-contact { font-size: 0.9rem; }
   margin: 1.2rem 0 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 14px;
+  justify-content: center;
+  gap: 4px 18px;
   font-family: var(--f-label);
   font-size: 1rem;
   color: #e7dbcd;
 }
-.legend li { display: flex; align-items: center; gap: 6px; }
+.legend:empty { display: none; }
+.legend li { display: flex; align-items: center; gap: 8px; }
 .lg { font: 400 1.15rem 'Fraunces Variable', Georgia, serif; }
-.lg-m { color: var(--gold-hi); text-shadow: 0 0 16px #e8aa50b3; }
-.lg-b { opacity: 0.55; text-decoration: line-through; }
+.lg-b { color: #ffb59f; text-decoration: line-through; }
+.cal-notice { color: var(--gold-hi); margin: 12px 0 0; font-size: 1rem; }
 .cal {
   grid-area: 1 / 2 / 3 / 3;
   padding: clamp(18px, 2vw, 34px);
@@ -688,19 +691,44 @@ html[data-lang='ta'] .cal-title h3 { font-size: clamp(1.25rem, 2vw, 2.1rem); lin
 .day.is-open.is-muhurtham {
   background: radial-gradient(circle at 50% 46%, rgba(201, 162, 75, 0.2), transparent 62%);
 }
-.day-mark {
+.day-marks {
   position: absolute;
-  bottom: 14%;
-  left: 50%;
-  width: 5px;
-  height: 5px;
-  background: var(--gold);
-  transform: translateX(-50%) rotate(45deg);
+  bottom: 10%;
+  display: flex;
+  gap: 5px;
+}
+.day-mark, .event-mark {
+  display: inline-block;
+  flex: none;
+  width: 6px;
+  height: 6px;
+}
+.day-mark {
+  background: var(--gold-hi);
+  transform: rotate(45deg);
   box-shadow: 0 0 8px rgba(232, 170, 80, 0.9);
 }
+.event-mark { border-radius: 50%; background: #85dec9; }
 .day.is-booked {
-  color: rgba(246, 240, 228, 0.43);
-  cursor: not-allowed;
+  color: #ffb59f;
+  background: #8c311a3d;
+}
+.day.is-booked:hover, .day.is-booked:focus-visible { background: #8c311a85; }
+.day-lock {
+  position: absolute;
+  right: 9%;
+  top: 16%;
+  width: 7px;
+  height: 6px;
+  border-radius: 1px;
+  background: #ffb59f;
+}
+.day-lock::before {
+  content: '';
+  position: absolute;
+  inset: -4px 1px 5px;
+  border-radius: 4px 4px 0 0;
+  border: 1px solid #ffb59f;
 }
 .day.is-booked .day-num {
   text-decoration: line-through;
@@ -708,35 +736,65 @@ html[data-lang='ta'] .cal-title h3 { font-size: clamp(1.25rem, 2vw, 2.1rem); lin
   text-shadow: none;
   color: inherit;
 }
-.day.is-booked .day-mark {
-  opacity: 0.3;
-  box-shadow: none;
-}
 .day.is-past {
   color: rgba(246, 240, 228, 0.36);
   cursor: default;
 }
-.day.is-past .day-mark {
-  display: none;
+.cal-details button {
+  background: transparent;
+  border: 0;
+  min-height: 44px;
+  padding: 6px 4px;
+  scroll-margin-top: calc(var(--bar) + 14px);
 }
-.cal-quiet {
-  margin: 1.4rem 0 0;
-  padding-left: 16px;
-  border-left: 1px solid var(--gold);
-  font-family: var(--f-display);
-  font-style: italic;
-  font-weight: 300;
-  font-size: 1.1rem;
-  line-height: 1.55;
-  color: rgba(246, 240, 228, 0.78);
-  max-width: 46ch;
-  font-variation-settings: 'opsz' 18;
+.cal-details .cal-jump {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  color: var(--gold-hi);
 }
-html[data-lang='ta'] .cal-quiet {
-  font-style: normal;
-  font-size: 0.98rem;
-  line-height: 1.8;
+.date-guide { margin-top: 16px; font-size: 1.06rem; }
+.guide-filters { display: flex; gap: 18px; }
+.guide-filters button, .date-guide h4 {
+  margin: 0;
+  font: 500 1.1rem/1.4 var(--f-label);
+  color: #d2bfb0;
+  padding: 6px 0;
+  border-bottom: 2px solid transparent;
 }
+.guide-filters button[aria-pressed=true], .date-guide h4 {
+  color: var(--gold-hi);
+  border-color: var(--gold);
+}
+.date-guide h4 { width: fit-content; }
+.guide-list {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) auto;
+  column-gap: clamp(10px, 3vw, 24px);
+}
+.date-guide .guide-day {
+  width: 100%;
+  text-align: left;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: max-content minmax(0, 1fr) auto;
+  grid-template-columns: subgrid;
+  align-items: center;
+  column-gap: inherit;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+  border-top: 1px solid #c9a24b42;
+  font-variant-numeric: tabular-nums;
+}
+.guide-day:hover, .cal-jump:hover { background: #d8a75215; }
+.guide-date { color: var(--gold-hi); }
+.guide-day > :last-child { margin-left: auto; color: var(--gold); font-size: 1.3rem; }
+.guide-booked { display: block; color: #ffb59f; font-size: .85em; }
+.guide-note { margin: 6px 0 0; color: #d2bfb0; font-size: .92em; text-wrap: pretty; }
+html[data-lang='ta'] .cal-details { font-size: .88rem; }
+html[data-lang='ta'] .date-guide, html[data-lang='ta'] .guide-filters button,
+html[data-lang='ta'] .date-guide h4 { font-size: .88rem; line-height: 1.65; }
 
 /* 7 · farewell */
 .sec-farewell .frame {
@@ -1280,11 +1338,7 @@ html[data-lang='ta'] .field select {
   font-family: var(--f-label);
   color: #8a6420;
 }
-.paper-note .day-mark {
-  position: static;
-  transform: rotate(45deg);
-  box-shadow: none;
-}
+.date-note { font-family: var(--f-body); color: #6d4418; line-height: 1.6; }
 .seal {
   width: 100%;
   display: flex;
@@ -1301,6 +1355,10 @@ html[data-lang='ta'] .field select {
   transition: background-color 0.3s;
 }
 .seal:hover { background: #661616; }
+.booking-check .seal { text-decoration: none; min-height: 52px; }
+.booking-check .seal + .seal { background: transparent; color: var(--maroon); }
+.booking-check .paper-again { margin: 20px 0 0; min-height: 44px; }
+.booking-check .paper-note { margin-top: 12px; }
 .seal:disabled { opacity: 0.85; }
 .seal-svg {
   flex: none;
@@ -1781,16 +1839,19 @@ html.has-cursor .tour .psv-canvas-container {
   .cal-head { gap: 4px; margin: 0 4px 14px; }
   .cal-title h3 { font-size: clamp(1.32rem, 6vw, 1.75rem); }
   .cal-tamil { font-size: 0.8rem; }
+  .cal-details { padding: 0 4px; }
+  .cal-details > :first-child { margin-top: 0; }
   .cal-contact, html[data-lang='ta'] .cal-contact {
     font-size: 1rem;
-    margin: -8px 4px 0;
+    margin: 12px 0 0;
     line-height: 1.4;
   }
   html[data-lang='ta'] .cal-contact { font-size: 0.8rem; }
   html[data-lang='ta'] .cal-title h3 { font-size: clamp(1.04rem, 4.5vw, 1.35rem); }
   html[data-lang='ta'] .cal-intro .h2 { font-size: clamp(1.35rem, 5.6vw, 1.82rem); }
-  html[data-lang='ta'] .legend { font-size: 0.8rem; }
-  .cal-quiet { margin: 14px 0 6px; }
+  .legend { gap: 2px 12px; margin: 12px 0 6px; font-size: .92rem; }
+  html[data-lang='ta'] .legend { font-size: .76rem; }
+  .guide-filters { gap: 12px; }
   .sec-farewell .frame {
     background: linear-gradient(0deg, #0d0907, #0d0907ed 50%, #10090680);
   }

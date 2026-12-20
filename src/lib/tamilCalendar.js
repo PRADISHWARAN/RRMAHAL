@@ -3,9 +3,7 @@
  *
  * Tamil solar months begin when the sun enters each sidereal sign. The
  * start days below are the usual Gregorian dates (they move by a day in
- * some years), so they are used only for headers and the quiet-month
- * notes — never to decide whether a date is auspicious. Muhurtham dates
- * always come from site.config.js.
+ * some years), so they are used only for month headers.
  */
 export const TAMIL_MONTHS = [
   { key: 'thai', en: 'Thai', ta: 'தை', m: 0, d: 14 },
@@ -48,21 +46,6 @@ export function tamilSpan(year, month) {
   const first = tamilMonthOf(new Date(year, month, 1))
   const last = tamilMonthOf(new Date(year, month + 1, 0))
   return first.key === last.key ? [first] : [first, last]
-}
-
-/**
- * Margazhi, Aadi and Purattasi are traditionally kept free of weddings.
- * Returns the copy key for a note when such a month covers ≥ 10 days.
- */
-export function quietMonth(year, month) {
-  const days = new Date(year, month + 1, 0).getDate()
-  const count = {}
-  for (let d = 1; d <= days; d++) {
-    const k = tamilMonthOf(new Date(year, month, d)).key
-    count[k] = (count[k] || 0) + 1
-  }
-  for (const k of ['margazhi', 'aadi', 'purattasi']) if ((count[k] || 0) >= 10) return k
-  return null
 }
 
 export const iso = (y, m, d) => `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`

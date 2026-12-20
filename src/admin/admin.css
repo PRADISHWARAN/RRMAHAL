@@ -1,0 +1,184 @@
+@import '@fontsource-variable/noto-serif-tamil/index.css';
+
+:root {
+  --ink: #361614;
+  --wine: #651e21;
+  --gold: #eaca8c;
+  --paper: #fffdf8;
+  --line: #e5dccd;
+  --muted: #705c50;
+  --serif: 'Fraunces Variable', 'Noto Serif Tamil Variable', Georgia, serif;
+  font: 18px/1.45 'Alegreya Sans', 'Noto Sans Tamil Variable', sans-serif;
+  background: #f6f1e8;
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+html[lang=ta] { font-size: 16px; line-height: 1.65; }
+* { box-sizing: border-box; }
+body, h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { font-family: var(--serif); font-weight: 420; line-height: 1.22; }
+h1 { font-size: clamp(1.85rem, 3.8vw, 2.85rem); letter-spacing: -0.04em; }
+h2 { font-size: clamp(1.45rem, 2.4vw, 1.8rem); letter-spacing: -0.025em; }
+html[lang=ta] :is(h1,h2,h3) { font-size: 1.32rem; line-height: 1.6; letter-spacing: 0; }
+button, input { font: inherit; color: inherit; }
+button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+a { color: var(--wine); text-underline-offset: 4px; font-weight: 500; }
+button:disabled { opacity: 0.38; cursor: default; }
+:focus-visible { outline: 3px solid #b58135; outline-offset: 2px; }
+svg { display: block; width: 20px; height: 20px; flex-shrink: 0; }
+.kolam { width: 40px; height: 40px; }
+.kolam-line { fill: none; stroke: currentColor; stroke-width: 1.7; }
+.kolam-dot { fill: currentColor; }
+header, .brand, .heading, .months, .legend, .legend span, .status, .tools {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+header {
+  min-height: 76px;
+  padding: env(safe-area-inset-top, 0px) max(5vw, (100vw - 1130px) / 2) 0;
+  background: linear-gradient(100deg, #371613, #210e0d);
+  color: var(--paper);
+  border-bottom: 2px solid #d9b67b;
+}
+.brand { font: 430 1.36rem var(--serif); }
+.brand svg, .tools button:first-child { color: var(--gold); }
+.brand span { font: 500 0.92rem 'Alegreya Sans', 'Noto Sans Tamil Variable', sans-serif; border-left: 1px solid #d2b58155; padding-left: 15px; margin-left: 6px; }
+.tools button { font-size: 0.88rem; }
+.tools button:hover { text-decoration: underline; text-underline-offset: 5px; }
+main { width: min(90%, 1130px); margin: clamp(24px, 4vw, 56px) auto; padding-bottom: 42px; }
+.heading { align-items: end; margin-bottom: 28px; }
+.heading p { color: var(--muted); margin-top: 6px; }
+.heading a { white-space: nowrap; font-size: 0.94rem; }
+.preview, main > [role=alert] {
+  background: #ffeab9;
+  color: #64370e;
+  margin-bottom: 24px;
+  border-left: 3px solid #b68234;
+  padding: 9px 15px;
+  font-weight: 500;
+  font-size: 0.92rem;
+}
+[role=alert] { color: #8b211a; margin-block: 12px; }
+.workspace { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(310px, 1fr); gap: 24px; align-items: start; }
+.sheet, .selection, .upcoming, .signin {
+  border-radius: 14px;
+  padding: clamp(18px, 2.45vw, 32px);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  box-shadow: 0 5px 16px #37161305;
+}
+.sheet { padding-bottom: 12px; }
+.months { text-align: center; margin-bottom: 24px; }
+.months button { border: 1px solid #d6c5b1; border-radius: 50%; font: 1.6rem/1 Georgia, serif; width: 44px; flex: none; padding-bottom: 4px; }
+.months span { color: #986c32; }
+.months p { color: var(--muted); font: 400 0.76rem 'Noto Sans Tamil Variable', sans-serif; margin-top: 5px; }
+.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.week > span { text-align: center; color: var(--muted); padding-bottom: 5px; font-weight: 500; font-size: 0.92rem; }
+.week button {
+  min-height: clamp(52px, 5.35vw, 72px);
+  font: 420 1.16rem var(--serif);
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #fffefa;
+}
+.week button:disabled { border-color: transparent; }
+.week .booked { background: #f5e2dc; color: #7f2722; border-color: #e5b9ad; }
+.week svg { width: 14px; height: 14px; position: absolute; right: 6%; top: 7%; }
+.week button[aria-current=date]::after {
+  content: '';
+  position: absolute;
+  bottom: 9%;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.week button[aria-pressed=true] { background: var(--wine); border-color: var(--wine); color: white; }
+.week button:enabled:hover, .months button:enabled:hover { box-shadow: inset 0 0 0 2px #bd9053; }
+.legend { margin-top: 14px; color: var(--wine); font-size: 0.94rem; }
+.legend button { font-weight: 500; text-decoration: underline; text-underline-offset: 4px; }
+.selection {
+  background: radial-gradient(ellipse at top right, #692823, transparent 84%), #341411;
+  color: var(--paper);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-color: #471916;
+}
+.watermark { position: absolute; top: -54px; right: -54px; width: 195px; height: 195px; opacity: 0.1; color: var(--gold); z-index: -1; }
+.eyebrow { text-transform: uppercase; font-size: 0.78rem; font-weight: 500; letter-spacing: 0.12em; margin-bottom: 12px; color: var(--gold); }
+.status { justify-content: start; color: var(--gold); font-size: 1rem; margin: 12px 0 18px; }
+.selection .status + p { color: #eedfce; font-size: 0.95rem; border-top: 1px solid #ffe2a630; padding-top: 18px; }
+.primary {
+  background: var(--gold);
+  color: #361412;
+  font-weight: 500;
+  width: 100%;
+  min-height: 48px;
+  border-radius: 6px;
+  margin-top: 20px;
+}
+.primary:enabled:hover { background: #ffdea0; }
+.confirm { margin-top: 16px; }
+.confirm .primary { width: auto; min-width: 50%; margin: 12px 6px 0 0; }
+.selection [role=status]:not(:empty) { color: var(--gold); margin-top: 15px; }
+.upcoming { margin-top: 20px; padding-block: 22px; }
+.upcoming h3 { font-size: 1.16rem; margin-bottom: 10px; }
+.upcoming p { font-size: 0.94rem; color: var(--muted); }
+.upcoming > div { max-height: 220px; overflow-y: auto; }
+.upcoming button { justify-content: space-between; width: 100%; border-top: 1px solid var(--line); padding-inline: 0 4px; text-align: left; }
+.upcoming button:hover { color: #8b211a; text-decoration: underline; }
+.signin { max-width: 430px; margin-top: 10vh; text-align: center; padding: 38px 30px; }
+.signin .kolam { margin: 0 auto 24px; color: #a06e2d; width: 72px; height: 72px; }
+.signin h1 { font-size: 1.8rem; margin-bottom: 18px; }
+.signin label { display: block; margin-top: 16px; text-align: left; }
+.signin input { width: 100%; display: block; margin-top: 5px; padding: 10px; border-radius: 6px; border: 1px solid #cebcaa; }
+.signin a { display: block; margin-top: 20px; }
+.signin .primary { display: grid; place-items: center; background: var(--wine); color: white; text-decoration: none; }
+.signin .primary:hover { background: #471616; }
+@media (max-width: 830px) {
+  .workspace { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  main { max-width: 600px; }
+  .heading { display: grid; gap: 8px; margin-bottom: 18px; }
+  .heading p { font-size: 0.95rem; }
+  .months { margin-bottom: 15px; }
+  header { min-height: 64px; }
+  .brand span { display: none; }
+  .brand { font-size: 1.12rem; gap: 6px; white-space: nowrap; }
+  .brand svg { width: 32px; height: 32px; }
+  .tools { gap: 4px; }
+  .tools button { padding: 0 5px; }
+  .upcoming { margin-top: 16px; }
+}
+@media (max-width: 540px) {
+  main { width: calc(100% - 24px); margin-top: 18px; }
+  .signin { padding: 24px 20px; }
+  .preview { font-size: 0.8rem; margin-bottom: 15px; padding: 7px 10px; }
+  .sheet { padding: 14px 10px 4px; }
+  .week { gap: 3px; }
+  .week button { min-height: 44px; font-size: 1rem; padding: 0; }
+  .week svg { width: 10px; height: 10px; right: 1px; top: 1px; }
+  .legend { margin-top: 4px; }
+  .heading h1 { font-size: 1.62rem; }
+  .selection h2 { font-size: 1.32rem; }
+  .selection .eyebrow { margin-bottom: 6px; }
+  .status { margin: 6px 0 12px; }
+  .selection .status + p { padding-top: 12px; }
+  .selection .primary { margin-top: 14px; }
+  html[lang=ta] .tools button { font-size: 0.78rem; }
+  html[lang=ta] .months h2 { font-size: 1rem; }
+  html[lang=ta] .brand { font-size: 1rem; }
+}

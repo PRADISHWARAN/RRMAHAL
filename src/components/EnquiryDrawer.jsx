@@ -2,8 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from '../lib/store.js'
 import { useT, useLang, fill, pick } from '../lib/i18n.js'
 import { site } from '../site.config.js'
-import { track, openWhatsApp } from '../lib/marketing.js'
+import { track, openWhatsApp, telLink, waLink } from '../lib/marketing.js'
 import { formatDate, todayAtVenue } from '../lib/tamilCalendar.js'
+import { dayDetails } from '../lib/tamilDates.js'
 import { lockScroll, unlockScroll } from '../lib/scroll.js'
 import { Icon } from './Controls.jsx'
 import KolamSVG from './KolamSVG.jsx'
@@ -12,7 +13,7 @@ import KolamSVG from './KolamSVG.jsx'
  * The enquiry, on paper. Sending presses the wax seal, opens WhatsApp with
  * a pre-filled message to the owner (inside the tap, so no pop-up blocker
  * interferes) and fires the Pixel "Lead" event. The success state is a
- * kolam completing itself. No payment, no backend.
+ * kolam completing itself. Enquiries never write to the bookings table.
  */
 const digits = (s) => String(s || '').replace(/\D/g, '')
 const normalisePhone = (s) => {
@@ -77,7 +78,7 @@ function Seal({ pressed }) {
   )
 }
 
-export default function EnquiryDrawer() {
+export default function EnquiryDrawer({ booked }) {
   const t = useT()
   const lang = useLang()
   const open = useStore((s) => s.formOpen)
@@ -93,6 +94,11 @@ export default function EnquiryDrawer() {
   const edges = useMemo(deckleEdges, [])
 
   const todayIso = todayAtVenue()
+  const isBooked = values.date >= todayIso && booked.has(values.date)
+  const calendar = site.copy.calendar
+  const { summary } = dayDetails(values.date, lang)
+  const dateTxt = formatDate(values.date, lang) + (summary ? ` (${summary})` : '')
+  const dateNote = summary && <p className="paper-note date-note" aria-live="polite">{summary}</p>
 
   useEffect(() => {
     if (!open) return
@@ -145,7 +151,6 @@ export default function EnquiryDrawer() {
     const ph = normalisePhone(values.phone)
     if (!/^[6-9]\d{9}$/.test(ph)) e.phone = t(c.errors.phone)
     if (!values.date || values.date < todayAtVenue()) e.date = t(c.errors.date)
-    else if (site.booking.booked.includes(values.date)) e.date = t(c.errors.booked)
     const g = Number(values.guests)
     if (!/^\d+$/.test(values.guests) || g < 5 || g > 5000) e.guests = t(c.errors.guests)
     return e
@@ -155,14 +160,12 @@ export default function EnquiryDrawer() {
     ev.preventDefault()
     const e = validate()
     setErrors(e)
-    if (stage !== 'form') return
+    if (stage !== 'form' || isBooked) return
     if (Object.keys(e).length) {
       requestAnimationFrame(() => panel.current?.querySelector('[aria-invalid="true"]')?.focus())
       return
     }
     const evt = c.events.find((x) => x.id === values.event)
-    const isM = site.booking.muhurtham.includes(values.date)
-    const dateTxt = formatDate(values.date, lang) + (isM ? ` (${t(c.muhurthamTag)})` : '')
     const message = fill(t(c.message), {
       hall: t(site.hall.name),
       name: values.name.trim(),
@@ -204,7 +207,23 @@ export default function EnquiryDrawer() {
           <Icon name="close" /><span className="sr-only">{t(c.close)}</span>
         </button>
 
-        {stage !== 'sent' ? (
+        {stage === 'form' && isBooked ? (
+          <div className="booking-check" aria-live="polite">
+            <p className="paper-note">{t(calendar.legend.booked)}</p>
+            <h2 id="form-title" className="paper-title">{formatDate(values.date, lang)}</h2>
+            {dateNote}
+            <p className="paper-body">{t(calendar.bookedNote)}</p>
+            <a className="seal" href={telLink()} onClick={() => track('Contact', { method: 'call', location: 'booked' })}>
+              <Icon name="phone" />{t(calendar.ownerCall)}
+            </a>
+            <a className="seal" target="_blank" rel="noopener noreferrer"
+              href={waLink(fill(t(calendar.bookedMessage), { date: dateTxt }))}
+              onClick={() => track('Contact', { method: 'whatsapp', location: 'booked' })}>
+              {t(site.copy.whatsappFloat.label)} <Icon name="arrow" />
+            </a>
+            <button type="button" className="paper-again" onClick={close}>{t(c.another)}</button>
+          </div>
+        ) : stage !== 'sent' ? (
           <form onSubmit={submit} noValidate className={stage === 'pressing' ? 'is-pressing' : ''}>
             <h2 id="form-title" className="paper-title">{t(c.title)}</h2>
             {field('name', t(c.name), <input type="text" autoComplete="name" value={values.name} onChange={set('name')} aria-invalid={!!errors.name} aria-describedby={errors.name ? 'err-name' : undefined} />)}
@@ -224,12 +243,7 @@ export default function EnquiryDrawer() {
               {field('date', t(c.date), <input type="date" min={todayIso} value={values.date} onChange={set('date')} aria-invalid={!!errors.date} aria-describedby={errors.date ? 'err-date' : undefined} />)}
               {field('guests', t(c.guests), <input type="number" inputMode="numeric" min="5" max="5000" step="1" placeholder="400" value={values.guests} onChange={set('guests')} aria-invalid={!!errors.guests} aria-describedby={errors.guests ? 'err-guests' : undefined} />)}
             </div>
-            {values.date && site.booking.muhurtham.includes(values.date) && (
-              <p className="paper-note">
-                <span className="day-mark" aria-hidden="true" />
-                {formatDate(values.date, lang)}, {t(c.muhurthamTag)}
-              </p>
-            )}
+            {dateNote}
 
             <button type="submit" className="seal" disabled={stage === 'pressing'}>
               <Seal pressed={stage === 'pressing'} />
